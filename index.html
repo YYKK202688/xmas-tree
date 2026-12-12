@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Best Xmas Tree · 纯代码圣诞树</title>
+  <meta name="description" content="一棵用代码写出来的 3D 粒子圣诞树：支持隔空手势控制、上传专属合照、漫天飘雪，零构建，可直接部署到 GitHub Pages。" />
+  <meta name="theme-color" content="#020611" />
+  <link rel="icon" href="data:," />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="3D 粒子圣诞树"></canvas>
+    <div class="orbit orbit-a" aria-hidden="true"></div>
+    <div class="orbit orbit-b" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand">Best Xmas Tree</div>
+      <div class="actions">
+        <label class="btn primary" for="photo-input">
+          <span class="ico">＋</span><span>添加照片</span>
+        </label>
+        <input id="photo-input" class="visually-hidden" type="file" accept="image/*" multiple />
+
+        <button id="gesture-btn" class="btn" type="button">
+          <span class="ico">✋</span><span>手势</span>
+        </button>
+
+        <button id="menu-btn" class="btn" type="button" aria-expanded="false" aria-controls="menu">
+          <span class="ico">☰</span><span>功能</span>
+        </button>
+      </div>
+    </header>
+
+    <nav id="menu" class="menu" hidden aria-label="功能菜单">
+      <button type="button" data-action="toggle-snow"><span>❄</span> 飘雪 <em id="snow-state">开</em></button>
+      <button type="button" data-action="toggle-spiral"><span>〰️</span> 螺旋光带 <em id="spiral-state">开</em></button>
+      <button type="button" data-action="toggle-rotate"><span>↻</span> 自动旋转 <em id="rotate-state">开</em></button>
+      <hr />
+      <button type="button" data-action="screenshot"><span>📷</span> 保存截图</button>
+      <button type="button" data-action="fullscreen"><span>⛶</span> 全屏观看</button>
+      <button type="button" data-action="reset-view"><span>🎯</span> 重置视角</button>
+      <button type="button" data-action="about"><span>ⓘ</span> 关于这棵树</button>
+    </nav>
+
+    <div class="center-title" aria-hidden="true">
+      <h1>Merry Christmas</h1>
+    </div>
+
+    <div class="hint">拖拽旋转 · 滚轮缩放 · 点击照片查看</div>
+
+    <div id="gesture-status" class="gesture-status" hidden>
+      <span class="dot"></span><span id="gesture-text">手势已开启 · 等待识别</span>
+    </div>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <div id="viewer" class="viewer" hidden>
+      <button id="viewer-close" class="viewer-close" type="button" aria-label="关闭">×</button>
+      <img id="viewer-img" alt="挂树上的照片" />
+    </div>
+
+    <video id="webcam" class="visually-hidden" playsinline muted autoplay></video>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

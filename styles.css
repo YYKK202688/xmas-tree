@@ -1,0 +1,341 @@
+:root {
+  --bg: #020611;
+  --fg: #eaf7ff;
+  --muted: rgba(234, 247, 255, 0.62);
+  --line: rgba(180, 225, 255, 0.18);
+  --glass: rgba(8, 22, 44, 0.42);
+  --accent: #8fe3ff;
+  --accent-strong: #d8f6ff;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+[hidden] { display: none !important; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+#app { position: fixed; inset: 0; }
+
+#scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#scene:active { cursor: grabbing; }
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 45%, transparent 38%, rgba(1, 4, 12, 0.55) 100%),
+    linear-gradient(to bottom, rgba(1, 4, 12, 0.35), transparent 25%, transparent 75%, rgba(1, 4, 12, 0.5));
+}
+
+/* CSS 旋转动画：环绕圣诞树的星轨光环（3D 粒子本身由 WebGL 驱动） */
+@keyframes xmas-orbit-spin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to   { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+.orbit {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 2;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: xmas-orbit-spin 42s linear infinite;
+  will-change: transform;
+}
+
+.orbit-a {
+  width: min(58vw, 62vh);
+  aspect-ratio: 1;
+  border: 1px dashed rgba(150, 220, 255, 0.14);
+  box-shadow: 0 0 40px rgba(90, 180, 255, 0.05) inset;
+}
+
+.orbit-b {
+  width: min(42vw, 45vh);
+  aspect-ratio: 1;
+  border: 1px solid rgba(190, 235, 255, 0.09);
+  border-top-color: rgba(190, 235, 255, 0.34);
+  border-right-color: transparent;
+  animation-duration: 27s;
+  animation-direction: reverse;
+}
+
+.no-spin .orbit { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit { animation: none; }
+}
+
+.topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+}
+
+.brand {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgba(234, 247, 255, 0.38);
+  white-space: nowrap;
+}
+
+.actions { display: flex; align-items: center; gap: 8px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease, color 0.2s ease;
+}
+
+.btn:hover {
+  border-color: rgba(143, 227, 255, 0.5);
+  background: rgba(18, 48, 82, 0.55);
+  transform: translateY(-1px);
+}
+
+.btn:active { transform: translateY(0); }
+
+.btn.primary {
+  border-color: rgba(143, 227, 255, 0.42);
+  color: var(--accent-strong);
+  box-shadow: inset 0 0 18px rgba(96, 196, 255, 0.09);
+}
+
+.btn.active {
+  border-color: var(--accent);
+  color: #04101c;
+  background: var(--accent);
+  box-shadow: 0 0 22px rgba(143, 227, 255, 0.28);
+}
+
+.btn.loading { opacity: 0.65; pointer-events: none; }
+
+.ico { font-size: 14px; line-height: 1; }
+
+.menu {
+  position: absolute;
+  top: 62px;
+  right: 22px;
+  z-index: 11;
+  width: 208px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(6, 18, 38, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu button:hover { background: rgba(143, 227, 255, 0.1); }
+
+.menu button span { width: 18px; text-align: center; opacity: 0.85; }
+
+.menu em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.menu hr {
+  margin: 6px 4px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.center-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4.5vh;
+  z-index: 5;
+  text-align: center;
+  pointer-events: none;
+}
+
+.center-title h1 {
+  margin: 0;
+  font-family: "Great Vibes", "Brush Script MT", cursive;
+  font-size: clamp(30px, 4.8vw, 62px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #f4fbff;
+  text-shadow:
+    0 0 12px rgba(190, 235, 255, 0.85),
+    0 0 38px rgba(110, 200, 255, 0.55),
+    0 0 90px rgba(70, 150, 255, 0.4);
+}
+
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  z-index: 5;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(234, 247, 255, 0.34);
+  pointer-events: none;
+}
+
+.gesture-status {
+  position: absolute;
+  top: 66px;
+  left: 22px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid rgba(143, 227, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(6, 18, 38, 0.6);
+  backdrop-filter: blur(12px);
+  font-size: 11px;
+  color: var(--accent-strong);
+}
+
+.gesture-status .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7dffc4;
+  box-shadow: 0 0 10px #7dffc4;
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 76px;
+  z-index: 20;
+  transform: translateX(-50%);
+  max-width: min(86vw, 480px);
+  padding: 10px 16px;
+  border: 1px solid rgba(143, 227, 255, 0.24);
+  border-radius: 12px;
+  background: rgba(6, 18, 38, 0.88);
+  backdrop-filter: blur(16px);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--accent-strong);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+}
+
+.viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 6vh 6vw;
+  background: rgba(1, 5, 14, 0.82);
+  backdrop-filter: blur(14px);
+}
+
+.viewer img {
+  max-width: min(92vw, 900px);
+  max-height: 82vh;
+  border-radius: 8px;
+  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.7), 0 0 60px rgba(120, 205, 255, 0.18);
+}
+
+.viewer-close {
+  position: absolute;
+  top: 22px;
+  right: 26px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(6, 18, 38, 0.6);
+  color: var(--fg);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .topbar { padding: 12px; gap: 8px; }
+  .brand { font-size: 9px; letter-spacing: 0.2em; }
+  .btn { min-height: 30px; padding: 0 10px; font-size: 11px; }
+  .btn .ico { font-size: 12px; }
+  .menu { top: 54px; right: 12px; }
+  .gesture-status { top: 54px; left: 12px; }
+  .center-title { bottom: 5vh; }
+  .hint { font-size: 10px; }
+}
