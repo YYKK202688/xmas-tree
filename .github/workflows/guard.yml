@@ -1,0 +1,103 @@
+name: 圣诞树守护 · 自动备份与回滚
+
+on:
+  schedule:
+    - cron: '17 * * * *'   # 每小时第 17 分钟（UTC）检查一次
+  workflow_dispatch:        # 支持在 Actions 页面手动触发
+
+permissions:
+  contents: write
+  issues: write
+
+env:
+  PAGES_URL: https://yykk202688.github.io/xmas-tree/
+  OWNER: YYKK202688
+  REPO: xmas-tree
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 健康检查（最多 3 次，间隔 30 秒）
+        id: check
+        run: |
+          healthy=0
+          for i in 1 2 3; do
+            echo "===== 第 $i 次检查 ====="
+            html=$(curl -fsSL --max-time 25 "${PAGES_URL}?nocache=$RANDOM$i" 2>/dev/null)
+            if [ $? -eq 0 ] && \
+               echo "$html" | grep -q 'id="scene"' && \
+               echo "$html" | grep -q 'Merry Christmas' && \
+               [ "$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 25 "${PAGES_URL}app.js?nocache=$RANDOM$i")" = "200" ] && \
+               [ "$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 25 "${PAGES_URL}styles.css?nocache=$RANDOM$i")" = "200" ]; then
+              echo "检查通过：页面与关键资源均正常"
+              healthy=1
+              break
+            fi
+            echo "本次检查未通过"
+            if [ $i -lt 3 ]; then sleep 30; fi
+          done
+          echo "healthy=$healthy" >> "$GITHUB_OUTPUT"
+
+      - name: 读取 main / stable 引用
+        id: refs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          main_sha=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$OWNER/$REPO/git/ref/heads/main" | jq -r '.object.sha')
+          stable_sha=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$OWNER/$REPO/git/ref/heads/stable" | jq -r '.object.sha')
+          echo "当前 main   = ${main_sha:0:12}"
+          echo "当前 stable = ${stable_sha:0:12}"
+          echo "main=$main_sha" >> "$GITHUB_OUTPUT"
+          echo "stable=$stable_sha" >> "$GITHUB_OUTPUT"
+
+      - name: 页面健康 → 刷新备份点
+        if: steps.check.outputs.healthy == '1' && steps.refs.outputs.main != steps.refs.outputs.stable
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "页面健康，将 stable 更新到最新健康版本 ${main}"
+          curl -fsSL -X PATCH -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$OWNER/$REPO/git/refs/heads/stable" \
+            -d '{"sha":"${{ steps.refs.outputs.main }}"}' > /dev/null
+          echo "备份点已刷新"
+
+      - name: 页面异常 → 自动回滚 main 到 stable
+        if: steps.check.outputs.healthy != '1' && steps.refs.outputs.main != steps.refs.outputs.stable
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "页面异常，执行回滚：main -> stable (${{ steps.refs.outputs.stable }})"
+          curl -fsSL -X PATCH -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$OWNER/$REPO/git/refs/heads/main" \
+            -d '{"sha":"${{ steps.refs.outputs.stable }}"}' > /dev/null
+          echo "rolled_back=true" >> "$GITHUB_ENV"
+          echo "bad_sha=${{ steps.refs.outputs.main }}" >> "$GITHUB_ENV"
+
+      - name: 记录回滚事件到 Issue
+        if: env.rolled_back == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BODY=$(cat <<EOF
+          自动回滚已触发。
+
+          - 检测时间：$(date -u '+%Y-%m-%d %H:%M UTC')
+          - 异常版本（已撤销）：\`${bad_sha:0:12}\`
+          - 回滚目标（稳定版）：\`${{ steps.refs.outputs.stable }}\`
+          - 线上地址：${PAGES_URL}
+
+          GitHub Pages 会根据回滚后的 main 重新构建，请稍后刷新确认。
+          EOF
+          )
+          PAYLOAD=$(jq -n --arg t "自动回滚记录 · $(date -u '+%Y-%m-%d %H:%M UTC')" --arg b "$BODY" '{title:$t, body:$b}')
+          curl -fsSL -X POST -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$OWNER/$REPO/issues" \
+            -d "$PAYLOAD" > /dev/null
+          echo "已创建 Issue 记录"
