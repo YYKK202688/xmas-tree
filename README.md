@@ -24,8 +24,10 @@
 ├── index.html   # 页面结构 + importmap（CDN 依赖）
 ├── styles.css   # 界面样式
 ├── app.js       # Three.js 场景、手势识别、上传交互
-├── preview.png  # 预览图（可选，可删除）
-├── LICENSE      # MIT
+├── preview.png              # 预览图（可选，可删除）
+├── .github/workflows/
+│   └── guard.yml            # 自动备份与故障回滚守护
+├── LICENSE                  # MIT
 └── README.md
 ```
 
@@ -51,6 +53,26 @@ python -m http.server 8000
 
 部署后是 HTTPS，摄像头手势可以直接使用。把链接发给朋友，就能一起过圣诞了。
 
+## 🛡️ 自动备份与故障回滚
+
+仓库自带一套 GitHub Actions 守护（`.github/workflows/guard.yml`），无需额外配置：
+
+- **自动备份**：每小时检查一次线上页面；只要页面正常，就把 `stable` 备份分支同步到当前 `main` 的最新健康版本。
+- **自动回滚**：如果连续 3 次（间隔 30 秒）检测到页面异常（打不开、缺 `app.js` / `styles.css`、关键内容丢失），会自动把 `main` 回滚到 `stable`，触发 Pages 重新构建，并自动开一个 Issue 记录本次回滚。
+- **手动检查**：在仓库 **Actions** 页面选择「圣诞树守护 · 自动备份与回滚」，点 **Run workflow** 可随时触发一次检查。
+
+回滚只会在「页面异常且 `main` 与 `stable` 不一致」时执行；备份点本身始终指向上次确认健康的版本，因此可安全回退。想临时关掉守护，在 Actions 页面禁用该 workflow 即可。
+
+### 手动回滚
+
+在仓库里执行（需要把 `stable` 的提交推回 `main`）：
+
+```bash
+git fetch origin
+git reset --hard origin/stable
+git push --force origin main
+```
+
 ## 🔒 隐私说明
 
 - 上传的照片只通过 `URL.createObjectURL` 存在当前浏览器内存里，**不会上传到任何服务器**。
@@ -65,7 +87,8 @@ python -m http.server 8000
 | --- | --- |
 | 粒子数量 | `TREE_COUNT` |
 | 树的高度 / 半径 | `TREE_HEIGHT` / `TREE_RADIUS` |
-| 底部 / 顶部颜色 | `bottomColor` / `topColor` |
+| 粒子配色分带 | `festivePalette`（自下而上的颜色数组） |
+| 粒子螺旋圈数 | `SWIRL_TURNS` |
 | 雪花数量 | `SNOW_COUNT` |
 | 左上角标题 | `index.html` 里的 `.brand` |
 | 底部花体字 | `index.html` 里的 `.center-title h1` |
